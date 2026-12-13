@@ -2,8 +2,10 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.IO;
+using System.Text.Json;
 
-namespace TaskPlanner
+namespace plan_zadach
 {
     /// <summary>Список задач: добавление, удаление, фильтрация, сортировка, сохранение в JSON.</summary>
     public class TaskList
@@ -98,6 +100,12 @@ namespace TaskPlanner
             }
 
             return fallback;
+        }
+      
+        public enum SortMode
+        {
+            ByDate,
+            ByPriority
         }
     }
 }

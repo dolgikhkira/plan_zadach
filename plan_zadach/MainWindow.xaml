@@ -1,12 +1,37 @@
 ﻿<Window x:Class="plan_zadach.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:plan_zadach"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="850" Width="400">
+        Title="Планировщик задач" Height="1000" Width="700" MinHeight="500" MinWidth="350"
+        WindowStartupLocation="CenterScreen"
+        Background="#CFE2F3"
+        FontFamily="/Assets/Fonts/#Epilepsy Sans">
     <Grid>
-
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="5*"/>
+            <RowDefinition Height="5*"/>
+            <RowDefinition Height="5*"/>
+            <RowDefinition Height="5*"/>
+            <RowDefinition Height="25*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="5*"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Grid.Row="0" Grid.Column="1" Text="Сортировка по приоритету:" Margin="10"  HorizontalAlignment="Right"/>
+        <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Margin="478,0,0,0" Width="105"/>
+        <Button Content="Добавить задачу" Grid.Row="2" Grid.Column="0" Margin="10"/>
+        <Button Content="Запланировано" Grid.Row="3" Grid.Column="0" Margin="10"/>
+        <Button Content="В процессе" Grid.Row="4" Grid.Column="0" Margin="10"/>
+        <Button Content="Отложено" Grid.Row="5" Grid.Column="0" Margin="10"/>
+        <ListBox Grid.Row="2" Grid.Column="1" Grid.RowSpan="5" Margin="10"/>
+        <ListBox.ItemTemplate>
+            <DataTemplate>
+                <CheckBox Content="{Binding Description}" Margin="5"/>
+                <TextBlock Text="{Binding Priority}" Margin="5"/>
+            </DataTemplate>
+        </ListBox.ItemTemplate>
     </Grid>
 </Window>
