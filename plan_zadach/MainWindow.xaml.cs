@@ -1,24 +1,208 @@
-﻿using System.Text;
+using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace plan_zadach
 {
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// Главное окно: боковые кнопки – фильтр по статусу, ComboBox – сортировка,
+    /// круглый чекбокс – отметка «выполнено».
     /// </summary>
     public partial class MainWindow : Window
     {
+        private readonly TaskList _taskList = new();
+        private TaskState? _currentFilter;   // null = «Все задачи»
+        private bool _isReady;               // пока false – события ComboBox/RadioButton не обновляют список
+
         public MainWindow()
         {
             InitializeComponent();
+            FillSortBox();
+            LoadTasks();
+            _isReady = true;
+            RefreshList();
+        }
+
+        // ---------- начальная настройка ----------
+
+        private void FillSortBox()
+        {
+            SortBox.Items.Add(new ComboBoxItem { Content = "По приоритету", Tag = TaskList.SortMode.ByPriority });
+            SortBox.Items.Add(new ComboBoxItem { Content = "По дате", Tag = TaskList.SortMode.ByDate });
+            SortBox.SelectedIndex = 0;
+        }
+
+        // ---------- список ----------
+
+        private void RefreshList()
+        {
+            TaskList.SortMode sort = (SortBox.SelectedItem as ComboBoxItem)?.Tag is TaskList.SortMode mode
+                ? mode
+                : TaskList.SortMode.ByPriority;
+
+            List<TaskItem> view = _taskList.GetTasks(_currentFilter, sort);
+            TaskListBox.ItemsSource = view;
+
+            HeadingText.Text = _currentFilter.HasValue ? _currentFilter.Value.ToRussian() : "Все задачи";
+            CounterText.Text = $"Задач: {view.Count}";
+            EmptyText.Visibility = view.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            UpdateCounters();
+        }
+
+        private void UpdateCounters()
+        {
+            AllCount.Text = _taskList.Count.ToString();
+            PlannedCount.Text = CountOf(TaskState.Planned).ToString();
+            InProgressCount.Text = CountOf(TaskState.InProgress).ToString();
+            PostponedCount.Text = CountOf(TaskState.Postponed).ToString();
+            DoneCount.Text = CountOf(TaskState.Done).ToString();
+        }
+
+        private int CountOf(TaskState state) => _taskList.Tasks.Count(t => t.Status == state);
+
+        // ---------- фильтр (боковые кнопки) и сортировка (ComboBox) ----------
+
+        private void StatusButton_Checked(object sender, RoutedEventArgs e)
+        {
+            if (!_isReady)
+                return;
+
+            _currentFilter = (sender as RadioButton)?.Tag is TaskState state ? state : null;
+            RefreshList();
+        }
+
+        private void Sort_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isReady)
+                RefreshList();
+        }
+
+        // ---------- добавление ----------
+
+        private void Add_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new AddTaskWindow { Owner = this };
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                _taskList.AddTask(dialog.TaskTitle, dialog.TaskDescription, dialog.DueDate, dialog.Priority);
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            SaveTasks();
+            RefreshList();
+        }
+
+        // ---------- смена статуса (только через интерфейс IStatusChangeable) ----------
+
+        /// <summary>Чекбокс: поставили галочку – «выполнено», сняли – задача возвращается «в процесс».</summary>
+        private void Done_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not CheckBox box || box.DataContext is not IStatusChangeable task)
+                return;
+
+            if (box.IsChecked == true)
+                ChangeStatus(task, t => t.MarkAsDone());
+            else
+                ChangeStatus(task, t => t.MarkInProgress());
+        }
+
+        private void InProgress_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { DataContext: IStatusChangeable task })
+                ChangeStatus(task, t => t.MarkInProgress());
+        }
+
+        private void Postpone_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { DataContext: IStatusChangeable task })
+                ChangeStatus(task, t => t.Postpone());
+        }
+
+        private void ChangeStatus(IStatusChangeable task, Action<IStatusChangeable> change)
+        {
+            try
+            {
+                change(task);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Планировщик задач",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
+            SaveTasks();
+            RefreshList();   // обновляем всегда, чтобы чекбокс показывал реальный статус
+        }
+
+        // ---------- удаление ----------
+
+        private void Delete_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not FrameworkElement { DataContext: TaskItem task })
+                return;
+
+            MessageBoxResult answer = MessageBox.Show(
+                $"Удалить задачу «{task.Title}»?", "Удаление задачи",
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+            if (answer != MessageBoxResult.Yes)
+                return;
+
+            _taskList.DeleteTask(task);
+            SaveTasks();
+            RefreshList();
+        }
+
+        // ---------- сохранение и загрузка JSON ----------
+
+        private void LoadTasks()
+        {
+            string path = TaskStorage.FilePath;
+            if (!File.Exists(path))
+                return;
+
+            try
+            {
+                _taskList.LoadFromJson(path);
+            }
+            catch (Exception ex)
+            {
+                // Копия повреждённого файла, чтобы автосохранение его не затёрло
+                try { File.Copy(path, path + ".bak", true); } catch { }
+
+                MessageBox.Show(
+                    "Не удалось прочитать файл с задачами. Копия сохранена рядом с ним (.bak).\n" + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void SaveTasks()
+        {
+            try
+            {
+                TaskStorage.EnsureDirectory();
+                _taskList.SaveToJson(TaskStorage.FilePath);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось сохранить задачи.\n" + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            SaveTasks();
+            base.OnClosing(e);
         }
     }
 }
