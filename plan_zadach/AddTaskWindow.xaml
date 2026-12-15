@@ -10,7 +10,7 @@
     <Window.Resources>
         <Style x:Key="BlueButton" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="#3D85C6"/>
+            <Setter Property="Background" Value="#9E1B47"/>
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="8,0,0,0"/>
@@ -28,12 +28,12 @@
         </Style>
 
         <Style x:Key="GrayButton" TargetType="Button" BasedOn="{StaticResource BlueButton}">
-            <Setter Property="Foreground" Value="#1F4E79"/>
-            <Setter Property="Background" Value="#E3EEF9"/>
+            <Setter Property="Foreground" Value="#6B1230"/>
+            <Setter Property="Background" Value="#FFE6EE"/>
         </Style>
 
         <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#1F4E79"/>
+            <Setter Property="Foreground" Value="#6B1230"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="0,12,0,4"/>

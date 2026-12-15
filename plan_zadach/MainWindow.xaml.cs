@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -162,7 +163,78 @@ namespace plan_zadach
             RefreshList();
         }
 
-        // ---------- сохранение и загрузка JSON ----------
+        // ---------- сохранение и загрузка JSON через файл (диалоги) ----------
+
+        /// <summary>Записывает текущий список задач в JSON-файл, выбранный пользователем.</summary>
+        private void SaveFile_Click(object sender, RoutedEventArgs e)
+        {
+            TaskStorage.EnsureDirectory();
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Сохранить задачи в файл",
+                Filter = "JSON файлы (*.json)|*.json",
+                InitialDirectory = TaskStorage.DirectoryPath,
+                FileName = "tasks.json"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                _taskList.SaveToJson(dialog.FileName);
+                MessageBox.Show($"Задачи сохранены: {_taskList.Count} шт.", "Сохранение",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось сохранить файл.\n" + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        /// <summary>Загружает список задач из JSON-файла, выбранного пользователем.</summary>
+        private void LoadFile_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Выберите файл с задачами",
+                Filter = "JSON файлы (*.json)|*.json",
+                InitialDirectory = Directory.Exists(TaskStorage.DirectoryPath)
+                    ? TaskStorage.DirectoryPath
+                    : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            if (_taskList.Count > 0)
+            {
+                MessageBoxResult answer = MessageBox.Show(
+                    "Текущий список задач будет заменён задачами из файла. Продолжить?",
+                    "Загрузка из файла", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (answer != MessageBoxResult.Yes)
+                    return;
+            }
+
+            try
+            {
+                _taskList.LoadFromJson(dialog.FileName);   // при ошибке текущий список не меняется
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось прочитать файл с задачами.\n" + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            SaveTasks();     // обновляем и файл автосохранения
+            RefreshList();
+        }
+
+        // ---------- автосохранение и загрузка при запуске ----------
 
         private void LoadTasks()
         {

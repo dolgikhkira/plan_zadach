@@ -14,7 +14,7 @@
 
         <!-- Пункт бокового меню (фильтр по статусу) -->
         <Style x:Key="SidebarItem" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="#1F4E79"/>
+            <Setter Property="Foreground" Value="#6B1230"/>
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="0,1"/>
@@ -26,10 +26,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#CFE2F3"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#FFD0E0"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#B7D3EC"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#FFC2D6"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -51,7 +51,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#CFE2F3"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#FFD0E0"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -61,7 +61,7 @@
 
         <!-- Маленькие действия в строке задачи (видны при наведении) -->
         <Style x:Key="RowAction" TargetType="Button">
-            <Setter Property="Foreground" Value="#3D85C6"/>
+            <Setter Property="Foreground" Value="#9E1B47"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="2,0,0,0"/>
@@ -73,7 +73,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E3EEF9"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#FFE6EE"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -115,14 +115,11 @@
             <ColumnDefinition Width="260"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
- 
-        <Border Grid.Column="0" Background="#FFE6EE" BorderBrush="#BBD6EE" BorderThickness="0,0,1,0"
+
+        <!-- ================= БОКОВАЯ ПАНЕЛЬ ================= -->
+        <Border Grid.Column="0" Background="#FFE6EE" BorderBrush="#F5B8CC" BorderThickness="0,0,1,0"
                 Padding="16,18">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
-                     
-                </StackPanel>
-
                 <Button Click="Add_Click" Style="{StaticResource FlatButton}" Margin="0,22,0,10">
                     <StackPanel Orientation="Horizontal">
                         <Border Width="24" Height="24" CornerRadius="12" Background="#9E1B47">
@@ -189,6 +186,17 @@
                         <TextBlock x:Name="DoneCount" Grid.Column="1" Foreground="#6B7C8F" FontSize="13" FontWeight="Normal"/>
                     </Grid>
                 </RadioButton>
+
+                <!-- Файл с задачами (JSON) -->
+                <Border Height="1" Background="#F5B8CC" Margin="0,18,0,12"/>
+                <TextBlock Text="Файл с задачами" Foreground="#9A6B7C" FontSize="13" Margin="10,0,0,4"/>
+
+                <Button Click="SaveFile_Click" Style="{StaticResource FlatButton}">
+                    <TextBlock Text="Сохранить в файл…" Foreground="#6B1230" FontSize="15"/>
+                </Button>
+                <Button Click="LoadFile_Click" Style="{StaticResource FlatButton}">
+                    <TextBlock Text="Загрузить из файла…" Foreground="#6B1230" FontSize="15"/>
+                </Button>
             </StackPanel>
         </Border>
 
@@ -200,7 +208,8 @@
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
- 
+
+                <!-- Заголовок раздела и сортировка (ComboBox) -->
                 <Grid Grid.Row="0">
                     <StackPanel HorizontalAlignment="Left">
                         <TextBlock x:Name="HeadingText" Text="Все задачи" FontSize="28" FontWeight="Bold"
@@ -217,7 +226,7 @@
                     </StackPanel>
                 </Grid>
 
-                
+                <!-- Список задач -->
                 <ListBox x:Name="TaskListBox" Grid.Row="1" Margin="0,16,0,0"
                          Background="Transparent" BorderThickness="0"
                          HorizontalContentAlignment="Stretch"
@@ -235,7 +244,7 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Row" Property="Background" Value="#F4F8FC"/>
+                                                <Setter TargetName="Row" Property="Background" Value="#FFF5F8"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -286,7 +295,8 @@
                                         <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="#6B7C8F"/>
                                     </StackPanel>
                                 </StackPanel>
- 
+
+                                <!-- Действия, появляются при наведении -->
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                                     <StackPanel.Style>
                                         <Style TargetType="StackPanel">
@@ -317,7 +327,7 @@
                 <Button Grid.Row="2" Click="Add_Click" Style="{StaticResource FlatButton}"
                         HorizontalAlignment="Left" Margin="0,8,0,0">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="+" Foreground="#3D85C6" FontSize="20" FontWeight="Bold"
+                        <TextBlock Text="+" Foreground="#9E1B47" FontSize="20" FontWeight="Bold"
                                    VerticalAlignment="Center" Margin="0,-3,10,0"/>
                         <TextBlock Text="Добавить задачу" Foreground="#6B7C8F" FontSize="15"
                                    VerticalAlignment="Center"/>
