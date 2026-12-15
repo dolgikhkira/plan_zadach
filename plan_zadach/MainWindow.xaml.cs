@@ -15,11 +15,13 @@ namespace plan_zadach
         private readonly TaskList _taskList = new();
         private TaskState? _currentFilter;   // null = «Все задачи»
         private bool _isReady;               // пока false – события ComboBox/RadioButton не обновляют список
+        private bool _isSyncing;             // идёт синхронизация ComboBox «Статус» и боковых кнопок
 
         public MainWindow()
         {
             InitializeComponent();
             FillSortBox();
+            FillStatusBox();
             LoadTasks();
             _isReady = true;
             RefreshList();
@@ -32,6 +34,14 @@ namespace plan_zadach
             SortBox.Items.Add(new ComboBoxItem { Content = "По приоритету", Tag = TaskList.SortMode.ByPriority });
             SortBox.Items.Add(new ComboBoxItem { Content = "По дате", Tag = TaskList.SortMode.ByDate });
             SortBox.SelectedIndex = 0;
+        }
+
+        private void FillStatusBox()
+        {
+            StatusBox.Items.Add(new ComboBoxItem { Content = "Все", Tag = null });
+            foreach (TaskState state in Enum.GetValues<TaskState>())
+                StatusBox.Items.Add(new ComboBoxItem { Content = state.ToRussian(), Tag = state });
+            StatusBox.SelectedIndex = 0;
         }
 
         // ---------- список ----------
@@ -67,11 +77,53 @@ namespace plan_zadach
 
         private void StatusButton_Checked(object sender, RoutedEventArgs e)
         {
-            if (!_isReady)
+            if (!_isReady || _isSyncing)
                 return;
 
             _currentFilter = (sender as RadioButton)?.Tag is TaskState state ? state : null;
+            SyncStatusBox();
             RefreshList();
+        }
+
+        /// <summary>Фильтр через ComboBox «Статус» (синхронно переключает боковые кнопки).</summary>
+        private void Status_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_isReady || _isSyncing)
+                return;
+
+            _currentFilter = (StatusBox.SelectedItem as ComboBoxItem)?.Tag is TaskState state ? state : null;
+            SyncSidebar();
+            RefreshList();
+        }
+
+        private void SyncStatusBox()
+        {
+            _isSyncing = true;
+            foreach (ComboBoxItem item in StatusBox.Items)
+            {
+                if (Equals(item.Tag, _currentFilter))
+                {
+                    StatusBox.SelectedItem = item;
+                    break;
+                }
+            }
+            _isSyncing = false;
+        }
+
+        private void SyncSidebar()
+        {
+            RadioButton button = _currentFilter switch
+            {
+                TaskState.Planned => PlannedButton,
+                TaskState.InProgress => InProgressButton,
+                TaskState.Postponed => PostponedButton,
+                TaskState.Done => DoneButton,
+                _ => AllButton
+            };
+
+            _isSyncing = true;
+            button.IsChecked = true;
+            _isSyncing = false;
         }
 
         private void Sort_Changed(object sender, SelectionChangedEventArgs e)
@@ -100,6 +152,41 @@ namespace plan_zadach
 
             SaveTasks();
             RefreshList();
+        }
+
+        /// <summary>Окно «Добавить несколько задач»: созданные там задачи переносятся в планировщик.</summary>
+        private void AddMany_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new BatchTasksWindow { Owner = this };
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                foreach (TaskItem source in dialog.Tasks)
+                {
+                    TaskItem task = _taskList.AddTask(source.Title, source.Description, source.DueDate, source.Priority);
+                    ApplyStatus(task, source.Status);   // сохраняем статус, если задачи загружены из файла
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
+            SaveTasks();
+            RefreshList();
+        }
+
+        /// <summary>Устанавливает статус только через методы интерфейса IStatusChangeable.</summary>
+        private static void ApplyStatus(IStatusChangeable task, TaskState status)
+        {
+            switch (status)
+            {
+                case TaskState.Done: task.MarkAsDone(); break;
+                case TaskState.InProgress: task.MarkInProgress(); break;
+                case TaskState.Postponed: task.Postpone(); break;
+            }
         }
 
         // ---------- смена статуса (только через интерфейс IStatusChangeable) ----------
