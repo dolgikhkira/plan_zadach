@@ -13,9 +13,9 @@ namespace plan_zadach
     public partial class MainWindow : Window
     {
         private readonly TaskList _taskList = new();
-        private TaskState? _currentFilter;   // null = «Все задачи»
-        private bool _isReady;               // пока false – события ComboBox/RadioButton не обновляют список
-        private bool _isSyncing;             // идёт синхронизация ComboBox «Статус» и боковых кнопок
+        private TaskState? _currentFilter;   
+        private bool _isReady;               
+        private bool _isSyncing;              
 
         public MainWindow()
         {
@@ -27,8 +27,7 @@ namespace plan_zadach
             RefreshList();
         }
 
-        // ---------- начальная настройка ----------
-
+ 
         private void FillSortBox()
         {
             SortBox.Items.Add(new ComboBoxItem { Content = "По приоритету", Tag = TaskList.SortMode.ByPriority });
@@ -44,7 +43,7 @@ namespace plan_zadach
             StatusBox.SelectedIndex = 0;
         }
 
-        // ---------- список ----------
+   
 
         private void RefreshList()
         {
@@ -73,8 +72,7 @@ namespace plan_zadach
 
         private int CountOf(TaskState state) => _taskList.Tasks.Count(t => t.Status == state);
 
-        // ---------- фильтр (боковые кнопки) и сортировка (ComboBox) ----------
-
+    
         private void StatusButton_Checked(object sender, RoutedEventArgs e)
         {
             if (!_isReady || _isSyncing)
@@ -85,7 +83,7 @@ namespace plan_zadach
             RefreshList();
         }
 
-        /// <summary>Фильтр через ComboBox «Статус» (синхронно переключает боковые кнопки).</summary>
+      
         private void Status_Changed(object sender, SelectionChangedEventArgs e)
         {
             if (!_isReady || _isSyncing)
@@ -132,29 +130,8 @@ namespace plan_zadach
                 RefreshList();
         }
 
-        // ---------- добавление ----------
-
-        private void Add_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new AddTaskWindow { Owner = this };
-            if (dialog.ShowDialog() != true)
-                return;
-
-            try
-            {
-                _taskList.AddTask(dialog.TaskTitle, dialog.TaskDescription, dialog.DueDate, dialog.Priority);
-            }
-            catch (ArgumentException ex)
-            {
-                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            SaveTasks();
-            RefreshList();
-        }
-
-        /// <summary>Окно «Добавить несколько задач»: созданные там задачи переносятся в планировщик.</summary>
+      
+      
         private void AddMany_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new BatchTasksWindow { Owner = this };
@@ -177,8 +154,7 @@ namespace plan_zadach
             SaveTasks();
             RefreshList();
         }
-
-        /// <summary>Устанавливает статус только через методы интерфейса IStatusChangeable.</summary>
+         
         private static void ApplyStatus(IStatusChangeable task, TaskState status)
         {
             switch (status)
@@ -188,10 +164,26 @@ namespace plan_zadach
                 case TaskState.Postponed: task.Postpone(); break;
             }
         }
+        private void Add_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new AddTaskWindow { Owner = this };
+            if (dialog.ShowDialog() != true)
+                return;
 
-        // ---------- смена статуса (только через интерфейс IStatusChangeable) ----------
+            try
+            {
+                _taskList.AddTask(dialog.TaskTitle, dialog.TaskDescription, dialog.DueDate, dialog.Priority);
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
-        /// <summary>Чекбокс: поставили галочку – «выполнено», сняли – задача возвращается «в процесс».</summary>
+            SaveTasks();
+
+        }
+
         private void Done_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not CheckBox box || box.DataContext is not IStatusChangeable task)
@@ -228,10 +220,10 @@ namespace plan_zadach
             }
 
             SaveTasks();
-            RefreshList();   // обновляем всегда, чтобы чекбокс показывал реальный статус
+            RefreshList();  
         }
 
-        // ---------- удаление ----------
+      
 
         private void Delete_Click(object sender, RoutedEventArgs e)
         {
@@ -250,9 +242,7 @@ namespace plan_zadach
             RefreshList();
         }
 
-        // ---------- сохранение и загрузка JSON через файл (диалоги) ----------
-
-        /// <summary>Записывает текущий список задач в JSON-файл, выбранный пользователем.</summary>
+        
         private void SaveFile_Click(object sender, RoutedEventArgs e)
         {
             TaskStorage.EnsureDirectory();
@@ -281,7 +271,7 @@ namespace plan_zadach
             }
         }
 
-        /// <summary>Загружает список задач из JSON-файла, выбранного пользователем.</summary>
+         
         private void LoadFile_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new OpenFileDialog
@@ -321,7 +311,7 @@ namespace plan_zadach
             RefreshList();
         }
 
-        // ---------- автосохранение и загрузка при запуске ----------
+       
 
         private void LoadTasks()
         {

@@ -333,7 +333,7 @@
 
                     <Button Click="AddMany_Click" Style="{StaticResource FlatButton}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="++" Foreground="#9E1B47" FontSize="20" FontWeight="Bold"
+                            <TextBlock Text="+" Foreground="#9E1B47" FontSize="20" FontWeight="Bold"
                                        VerticalAlignment="Center" Margin="0,-3,10,0"/>
                             <TextBlock Text="Добавить несколько задач" Foreground="#6B7C8F" FontSize="15"
                                        VerticalAlignment="Center"/>
